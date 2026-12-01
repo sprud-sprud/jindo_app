@@ -824,6 +824,38 @@
     font-size:0.625rem;font-weight:700;line-height:16px;text-align:center;
   }
   /* 우리반 시간표 (설정 > 우리학교) */
+  /* 시간표 탭: 제목 없이 화면 너비를 똑같이 나눈 밑줄 탭. 선택한 탭은 진한 글자 + 주황 밑줄 */
+  .tt-tabs{display:flex;margin:6px 0 14px;border-bottom:1px solid var(--line);}
+  .tt-tab{flex:1;background:none;border:none;cursor:pointer;font-family:inherit;font-size:1.0625rem;font-weight:700;
+    color:var(--gray-400);padding:10px 0 11px;border-bottom:3px solid transparent;margin-bottom:-1px;}
+  .tt-tab.on{color:var(--ink);font-weight:800;border-bottom-color:var(--coral-deep);}
+  .tt-nav{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;}
+  .tt-nav h2{margin:0;font-size:1rem;}
+  .tt-grid{display:grid;grid-template-columns:20px repeat(5,minmax(0,1fr));gap:3px;}
+  .tt-grid button{font-family:inherit;border:1.5px solid transparent;cursor:pointer;padding:2px;}
+  .tt-h{display:flex;flex-direction:column;align-items:center;justify-content:center;background:none;border-radius:8px;color:var(--ink-soft);font-size:0.75rem;line-height:1.25;min-height:40px;}
+  .tt-day b{font-size:0.875rem;color:var(--ink);}
+  .tt-day small{font-size:0.5625rem;max-width:100%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;}
+  .tt-day.off, .tt-day.off b{color:var(--coral-deep);}
+  .tt-grid .tt-day.today{background:var(--coral);}
+  .tt-grid .tt-day.today, .tt-grid .tt-day.today b{color:#fff;}
+  .tt-p{display:flex;align-items:center;justify-content:center;font-size:0.75rem;color:var(--ink-soft);}
+  .tt-cell{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:46px;border-radius:8px;background:var(--bg-soft);line-height:1.25;word-break:break-all;overflow:hidden;}
+  .tt-cell.off{background:var(--holiday-bg);}
+  .tt-cell.filled{color:#22252A;}
+  .tt-grid .tt-cell.mark{border:2px solid var(--coral-deep);}
+  .tt-cell.dim{opacity:0.45;}
+  .tt-name{font-size:0.75rem;font-weight:700;}
+  .tt-tag{font-size:0.625rem;font-weight:800;color:#B3351B;background:#fff;border-radius:4px;padding:0 4px;margin-top:2px;}
+  .tt-mark{font-size:0.625rem;font-weight:800;color:var(--coral-deep);line-height:1.2;}
+  .tt-selected{border-top:1px solid var(--line);margin-top:10px;padding-top:10px;}
+  .tt-selected h3{margin:0 0 6px;font-size:0.9375rem;}
+  .tt-line{display:flex;align-items:center;gap:8px;font-size:0.875rem;margin-bottom:4px;}
+  .tt-line-p{width:44px;color:var(--ink-soft);font-size:0.8125rem;}
+  .tt-line .tt-tag{border:1px solid var(--coral);margin-top:0;}
+  .pick-chips{display:flex;flex-wrap:wrap;gap:6px;}
+  .pick-chip{font-family:inherit;font-size:0.8125rem;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:999px;padding:7px 14px;cursor:pointer;}
+  .pick-chip.on{background:var(--coral-bg);border-color:var(--coral-deep);color:var(--coral-deep);font-weight:700;}
   .hr-title{font-size:0.8125rem;font-weight:700;color:var(--ink);margin:12px 0 6px;}
   .hr-table{width:100%;table-layout:fixed;border-collapse:separate;border-spacing:3px;}
   .hr-table th{font-size:0.75rem;font-weight:700;color:var(--ink-soft);padding:4px 0;border-radius:6px;}
@@ -1040,6 +1072,7 @@
 
   <main>
     <section class="view active in" id="view-today"></section>
+    <section class="view" id="view-timetable"></section>
     <section class="view" id="view-calendar"></section>
     <section class="view" id="view-classes"></section>
     <section class="view" id="view-exam"></section>
@@ -1053,6 +1086,13 @@
         <svg class="ico-solid" viewBox="0 0 24 24" width="20" height="20"><rect x="5" y="4" width="14" height="17" rx="2" fill="currentColor"></rect><path d="M9 3.5h6v2H9z" fill="var(--card)"></path><path d="M8.5 13l2.3 2.3L16 10.3" fill="none" stroke="var(--card)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"></path></svg>
       </span>
       오늘
+    </button>
+    <button class="nav-btn" data-view="timetable">
+      <span class="ico">
+        <svg class="ico-outline" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4.5" width="16" height="15" rx="2"></rect><path d="M4 9.5h16M4 14.5h16M10 9.5v10M15 9.5v10"></path></svg>
+        <svg class="ico-solid" viewBox="0 0 24 24" width="20" height="20"><rect x="4" y="4.5" width="16" height="15" rx="2" fill="currentColor"></rect><path d="M4 9.5h16M4 14.5h16M10 9.5v10M15 9.5v10" fill="none" stroke="var(--card)" stroke-width="1.4"></path></svg>
+      </span>
+      시간표
     </button>
     <button class="nav-btn" data-view="classes">
       <span class="ico">
@@ -1385,6 +1425,10 @@ var state = {
   monthCache: {},
   currentView: 'today',
   currentDate: todayStr(),
+  ttMode: 'week', // 시간표 탭에서 고른 보기: week | month | home
+  ttWeek: null,
+  ttMonth: null,
+  ttSelected: null,
   calYm: ymOf(todayStr()),
   calSelected: null,
   settingsTab: null,
@@ -1571,10 +1615,39 @@ function scheduleFor(dateStr){
   var out = Object.keys(slots).map(function(p){ return slots[p]; });
   // 실보강으로 이 날짜/교시에 따로 잡아둔 보강 수업도 그날 시간표에 합쳐서 보여준다.
   (state.settings.makeupClasses||[]).forEach(function(mc){
-    if(mc.date===dateStr) out.push({ period:mc.period, classId:mc.classId, isMakeup:true, makeupId:mc.id });
+    // cover: 다른 선생님 대신 들어가는 보강. 내가 안 가르치는 반이면 classId 없이 label(반 이름)만 있다.
+    if(mc.date===dateStr) out.push({ period:mc.period, classId:mc.classId||'', isMakeup:true, makeupId:mc.id,
+      isCover:!!mc.cover, label:mc.label||'', memo:mc.memo||'' });
   });
   out.sort(function(a,b){ return a.period-b.period; });
   return out;
+}
+// 반 목록에 없는 반의 보강: 진도 기록은 없고 '어느 교시에 어느 반'만 보여준다.
+function isOutsideCover(s){ return !!(s.isCover && !s.classId); }
+var OUTSIDE_COVER_COLOR = '#C9CDD3';
+function findCover(dateStr, period){
+  return (state.settings.makeupClasses||[]).find(function(mc){ return mc.cover && mc.date===dateStr && mc.period===period; }) || null;
+}
+// 교시 하나의 표시용 이름과 색 (반이 지워졌으면 null)
+function entryLook(s){
+  if(isOutsideCover(s)) return { name:s.label, color:OUTSIDE_COVER_COLOR };
+  var c = getClass(s.classId);
+  return c ? { name:c.name, color:c.color } : null;
+}
+function refreshCurrentView(){
+  if(state.currentView==='today') renderToday();
+  else if(state.currentView==='timetable') renderTimetable();
+}
+// 보강 취소: 이미 기록이 있으면 한 번 더 물어본다.
+function removeCover(id){
+  var mc = (state.settings.makeupClasses||[]).find(function(x){ return x.id===id; });
+  if(!mc) return Promise.resolve(false);
+  return ensureMonth(ymOf(mc.date)).then(function(){
+    var rec = mc.classId && getRecords(mc.date).find(function(r){ return r.period===mc.period; });
+    if(rec && !confirm('이 보강에는 이미 기록이 있어요. 취소하면 그 기록이 화면에서 보이지 않아요. 그래도 취소할까요?')) return false;
+    state.settings.makeupClasses = state.settings.makeupClasses.filter(function(x){ return x.id!==id; });
+    return saveSettings().then(function(){ return true; });
+  });
 }
 
 // 교시 기록은 "메인 진도 항목" 하나(itemId)와, 그 날 추가로 더 나간 진도가 있으면
@@ -2304,8 +2377,13 @@ function renderToday(){
       var focus = isToday ? findFocusPeriod(sched) : null;
       var activeEntries = [], completedPeriods = [], focusEntry = null;
       sched.forEach(function(s){
-        var blockingExam = findBlockingExam(d, s.classId, s.period);
         var isFoc = !!(focus && focus.period===s.period && focus.classId===s.classId);
+        if(isOutsideCover(s)){
+          var coverEntry = { s:s, isFoc:isFoc };
+          if(isFoc) focusEntry = coverEntry; else activeEntries.push(coverEntry);
+          return;
+        }
+        var blockingExam = findBlockingExam(d, s.classId, s.period);
         if(blockingExam){
           var entry = { s:s, blockingExam:blockingExam, isFoc:isFoc };
           if(isFoc) focusEntry = entry; else activeEntries.push(entry);
@@ -2326,6 +2404,7 @@ function renderToday(){
       });
       var orderedActive = focusEntry ? [focusEntry].concat(activeEntries) : activeEntries;
       orderedActive.forEach(function(e){
+        if(isOutsideCover(e.s)){ html += renderCoverCard(e.s, e.isFoc); return; }
         html += e.blockingExam ? renderExamBlockedCard(e.s.period, e.s.classId, e.blockingExam) : renderDayCard(d, e.s.period, e.s.classId, e.isFoc, e.s.isMakeup);
       });
       if(completedPeriods.length){
@@ -2361,6 +2440,23 @@ function renderToday(){
   });
 
   bindDayCardEvents(el, d);
+  el.querySelectorAll('.cover-card .cover-del-btn').forEach(function(btn){
+    btn.addEventListener('click', function(){
+      if(!confirm('이 보강을 취소할까요?')) return;
+      removeCover(btn.getAttribute('data-id')).then(function(done){ if(done){ renderToday(); flashSaved(); } });
+    });
+  });
+}
+
+function renderCoverCard(s, isFocus){
+  return '<div class="card cover-card'+(isFocus?' is-focus':'')+'">'+
+    '<div class="card-head"><span class="period-tag">'+periodTagLabel(s.period)+'</span>'+
+    '<span class="class-chip" style="background:var(--gray-100)">'+escapeHtml(s.label)+'</span>'+
+    '<span class="stamp" style="background:var(--gray-100);color:var(--gray-700);">보강</span></div>'+
+    (isFocus ? '<div class="now-focus-badge"><span class="now-focus-dot"></span>지금 이 시간</div>' : '')+
+    '<div class="excused-note">'+escapeHtml(s.memo || '다른 선생님 대신 들어가는 보강 수업이에요.')+'</div>'+
+    '<div class="quick-add-btn ghost-text cover-del-btn" data-id="'+s.makeupId+'">보강 취소하기</div>'+
+  '</div>';
 }
 
 // ---------- 시작하기 (온보딩을 건너뛴 사용자용 카드 + 온보딩 엑셀 업로드 공용) ----------
@@ -2609,10 +2705,13 @@ function renderDayCard(dateStr, period, classId, isFocus, isMakeup){
   var uidSuffix = period+'-'+classId;
   var extraWrapId = 'extraWrap-'+uidSuffix, memoWrapId = 'memoWrap-'+uidSuffix, excuseWrapId = 'excuseWrap-'+uidSuffix;
 
+  var cover = isMakeup ? findCover(dateStr, period) : null;
+
   return '<div class="card'+(isFocus?' is-focus':'')+'" data-period="'+period+'" data-class="'+classId+'"'+(isMakeup?' data-makeup="1"':'')+'>'+
     '<div class="card-head"><span class="period-tag">'+periodTagLabel(period)+'</span>'+
     '<span class="class-chip" style="background:'+cls.color+'">'+escapeHtml(cls.name)+'</span>'+makeupBadge+stamp+'</div>'+
     focusBadge+
+    (cover && cover.memo ? '<p class="small-note" style="margin:0 0 8px;">보강 메모: '+escapeHtml(cover.memo)+'</p>' : '')+
     prevHtml+
     '<select class="f-item">'+opts+'</select>'+
     '<div class="page-row" style="margin-top:8px;"><input type="text" class="f-page" placeholder="범위 입력 (예: 45쪽까지)" value="'+escapeHtml(rec.pageText||'')+'"></div>'+
@@ -2635,6 +2734,7 @@ function renderDayCard(dateStr, period, classId, isFocus, isMakeup){
       EXCUSE_REASONS.map(function(r){ return '<span class="excuse-btn" data-reason="'+r+'">'+r+'</span>'; }).join('')+
     '</div></div>'+
     (isMakeup ? '' : '<div class="quick-add-btn ghost-text swap-open-btn">이 수업, 다른 날짜·교시 수업과 교체하기</div>')+
+    (cover ? '<div class="quick-add-btn ghost-text cover-undo-btn" data-id="'+cover.id+'">보강 취소하기</div>' : '')+
   '</div>';
 }
 
@@ -2813,6 +2913,11 @@ function bindOneCard(card, dateStr, isFocus, isMakeup){
   });
   var swapBtn = card.querySelector('.swap-open-btn');
   if(swapBtn) swapBtn.addEventListener('click', function(){ openPeriodSwapModal({ date:dateStr, period:period }); });
+  var coverUndo = card.querySelector('.cover-undo-btn');
+  if(coverUndo) coverUndo.addEventListener('click', function(){
+    if(!confirm('이 보강을 취소할까요?')) return;
+    removeCover(coverUndo.getAttribute('data-id')).then(function(done){ if(done){ renderToday(); flashSaved(); } });
+  });
 }
 
 // '결강 처리' 누르면 바로 확정하지 않고, 실제로 보강을 잡을지부터 물어본다.
@@ -2872,7 +2977,7 @@ function openDayOverrideModal(){
     state.settings.dayOverrides[dateVal] = dk;
     saveSettings().then(function(){
       overlay.remove();
-      if(state.currentView==='today') renderToday();
+      refreshCurrentView();
       flashSaved();
     });
   });
@@ -2922,7 +3027,9 @@ function openPeriodSwapModal(prefill){
     '<div class="field-row"><label>어떤 경우예요?</label><select id="swapMode">'+
       '<option value="swap">내 수업 시간을 옮기거나 바꿔요</option>'+
       '<option value="take">다른 선생님과 맞교대했어요</option>'+
+      '<option value="cover">다른 선생님 대신 보강 들어가요</option>'+
     '</select></div>'+
+    '<div id="swapFields">'+
     '<div class="field-row"><label id="swapLabelA"></label><input type="date" id="swapDateA" value="'+dateA+'"></div>'+
     '<div class="field-row"><select id="swapPeriodA"></select></div>'+
     '<div class="field-row"><label id="swapLabelB"></label><input type="date" id="swapDateB" value="'+dateB+'"></div>'+
@@ -2930,6 +3037,18 @@ function openPeriodSwapModal(prefill){
     '<div class="field-row" id="swapTakeRow" style="display:none;"><label>그 시간에 내가 들어갈 반</label><select id="swapTakeClass">'+
       state.settings.classes.map(function(c){ return '<option value="'+c.id+'">'+escapeHtml(c.name)+'</option>'; }).join('')+
     '</select></div>'+
+    '</div>'+
+    '<div id="coverFields" style="display:none;">'+
+      '<div class="field-row"><label>보강 날짜</label><input type="date" id="coverDate" value="'+dateA+'"></div>'+
+      '<div class="field-row"><label>교시 (비어 있는 시간만)</label><select id="coverPeriod"></select></div>'+
+      '<div class="field-row"><label>들어갈 반</label><div class="pick-chips">'+
+        state.settings.classes.slice().sort(function(a,b){ return naturalClassCompare(a.name,b.name); })
+          .map(function(c){ return '<button type="button" class="pick-chip" data-id="'+c.id+'">'+escapeHtml(c.name)+'</button>'; }).join('')+
+        '<button type="button" class="pick-chip" data-id="custom">직접 입력</button>'+
+      '</div>'+
+      '<input type="text" id="coverLabel" maxlength="12" placeholder="예: 2-5" style="display:none;margin-top:8px;"></div>'+
+      '<div class="field-row"><label>메모 (선택)</label><input type="text" id="coverMemo" maxlength="60" placeholder="예: 자습 감독, 활동지 배부"></div>'+
+    '</div>'+
     '<p class="small-note" id="swapPreview" style="margin:-2px 0 10px;"></p>'+
     '<div class="modal-actions"><button class="btn ghost small" id="swapCancel">닫기</button><button class="btn small" id="swapSave">교체하기</button></div>'+
     '<div id="swapListBox"></div>'+
@@ -2942,6 +3061,51 @@ function openPeriodSwapModal(prefill){
     return { date: document.getElementById('swapDate'+key).value, period: parseInt(document.getElementById('swapPeriod'+key).value, 10) };
   }
   function isTake(){ return document.getElementById('swapMode').value === 'take'; }
+  function isCoverMode(){ return document.getElementById('swapMode').value === 'cover'; }
+  var coverPick = state.settings.classes.length ? '' : 'custom';
+  // 보강에서 고른 반: { classId, label }. 직접 입력한 이름이 내 반 이름과 같으면 내 반으로 친다.
+  function coverTarget(){
+    if(coverPick !== 'custom'){
+      var picked = coverPick ? getClass(coverPick) : null;
+      return picked ? { classId:picked.id, label:picked.name } : null;
+    }
+    var text = document.getElementById('coverLabel').value.trim();
+    if(!text) return null;
+    var same = state.settings.classes.find(function(c){ return c.name===text; });
+    return { classId: same ? same.id : '', label: text };
+  }
+  // 이미 수업이 있거나 교체가 걸린 교시는 보강을 넣을 수 없다.
+  function coverBlockReason(dateStr, period){
+    var why = slotBlockReason(dateStr, period);
+    if(why) return why;
+    var s = scheduleFor(dateStr).find(function(x){ return x.period===period; });
+    var look = s && entryLook(s);
+    return look ? look.name+' 수업' : '';
+  }
+  function refreshCoverPeriods(){
+    var dateVal = document.getElementById('coverDate').value;
+    var sel = document.getElementById('coverPeriod');
+    var wanted = parseInt(sel.value, 10) || prefill.period || 0;
+    var html = '';
+    for(var p=1; p<=n; p++){
+      var why = dateVal ? coverBlockReason(dateVal, p) : '';
+      html += '<option value="'+p+'"'+(why?' disabled':'')+'>'+escapeHtml(p+'교시'+(why ? ' ('+why+')' : ' · 비어 있음'))+'</option>';
+    }
+    sel.innerHTML = html;
+    var free = Array.prototype.filter.call(sel.options, function(o){ return !o.disabled; });
+    var keep = free.find(function(o){ return parseInt(o.value,10)===wanted; }) || free[0];
+    if(keep) sel.value = keep.value; else sel.selectedIndex = -1;
+  }
+  function refreshCoverChips(){
+    overlay.querySelectorAll('.pick-chip').forEach(function(chip){
+      chip.classList.toggle('on', chip.getAttribute('data-id')===coverPick);
+    });
+    document.getElementById('coverLabel').style.display = coverPick==='custom' ? '' : 'none';
+  }
+  function coverText(mc){
+    var c = mc.classId ? getClass(mc.classId) : null;
+    return niceDate(mc.date)+'('+dayKorOf(mc.date)+') '+mc.period+'교시 '+(c ? c.name : mc.label)+' 보강';
+  }
   // 교체 내역 한 건을 두 줄 문장으로: 서로 바꾸기는 '↔', 다른 반 맡기는 '→'
   function swapLines(sw){
     if(sw.mode === 'take'){
@@ -2954,6 +3118,17 @@ function openPeriodSwapModal(prefill){
   function refreshPreview(){
     var a = side('A'), b = side('B');
     var el = document.getElementById('swapPreview');
+    document.getElementById('swapFields').style.display = isCoverMode() ? 'none' : '';
+    document.getElementById('coverFields').style.display = isCoverMode() ? '' : 'none';
+    document.getElementById('swapSave').textContent = isCoverMode() ? '보강 넣기' : '교체하기';
+    if(isCoverMode()){
+      document.getElementById('swapIntro').textContent = '다른 선생님의 휴가·병가 등으로 대신 들어가는 수업을 넣어요. 고른 날짜에만 적용돼요.';
+      var dv = document.getElementById('coverDate').value;
+      var pv = parseInt(document.getElementById('coverPeriod').value, 10);
+      var target = coverTarget();
+      el.textContent = (dv && pv && target) ? niceDate(dv)+'('+dayKorOf(dv)+') '+pv+'교시 '+target.label+' 보강' : '';
+      return;
+    }
     document.getElementById('swapTakeRow').style.display = isTake() ? '' : 'none';
     document.getElementById('swapIntro').textContent = isTake()
       ? '다른 선생님과 수업을 맞교대했을 때 써요. 내 수업은 그 선생님이 하고, 나는 그 선생님 시간에 다른 반 수업에 들어가요. 고른 날짜에만 적용되고, 다른 주 시간표는 그대로예요.'
@@ -2975,12 +3150,13 @@ function openPeriodSwapModal(prefill){
     var selB = parseInt(document.getElementById('swapPeriodB').value, 10) || 1;
     document.getElementById('swapPeriodA').innerHTML = periodOptions(document.getElementById('swapDateA').value, selA);
     document.getElementById('swapPeriodB').innerHTML = periodOptions(document.getElementById('swapDateB').value, selB);
+    refreshCoverPeriods();
     refreshPreview();
   }
   function afterChange(){
     refreshOptions();
     renderList();
-    if(state.currentView==='today') renderToday();
+    refreshCurrentView();
     flashSaved();
   }
   function renderList(){
@@ -2988,15 +3164,24 @@ function openPeriodSwapModal(prefill){
     var list = (state.settings.periodSwaps||[]).filter(function(sw){
       return sw.a.date >= cutoff || sw.b.date >= cutoff;
     }).sort(function(x, y){ return x.a.date < y.a.date ? -1 : 1; });
+    var covers = (state.settings.makeupClasses||[]).filter(function(mc){ return mc.cover && mc.date >= cutoff; })
+      .sort(function(x, y){ return x.date===y.date ? x.period-y.period : (x.date < y.date ? -1 : 1); });
     var box = document.getElementById('swapListBox');
-    if(!list.length){ box.innerHTML = ''; return; }
+    if(!list.length && !covers.length){ box.innerHTML = ''; return; }
+    function row(text, attr){
+      return '<div style="display:flex;align-items:center;gap:8px;margin-bottom:8px;">'+
+        '<div class="small-note" style="flex:1;margin:0;">'+text+'</div>'+
+        '<button class="btn ghost small" '+attr+'>되돌리기</button></div>';
+    }
     box.innerHTML = '<div style="margin-top:16px;padding-top:12px;border-top:1px solid var(--line);">'+
-      '<div class="small-note" style="font-weight:700;margin-bottom:6px;">교체 내역</div>'+
-      list.map(function(sw){
-        return '<div style="display:flex;align-items:center;gap:8px;margin-bottom:8px;">'+
-          '<div class="small-note" style="flex:1;margin:0;">'+swapLines(sw).map(escapeHtml).join('<br>')+'</div>'+
-          '<button class="btn ghost small" data-undo="'+sw.id+'">되돌리기</button></div>';
-      }).join('')+'</div>';
+      '<div class="small-note" style="font-weight:700;margin-bottom:6px;">교체·보강 내역</div>'+
+      list.map(function(sw){ return row(swapLines(sw).map(escapeHtml).join('<br>'), 'data-undo="'+sw.id+'"'); }).join('')+
+      covers.map(function(mc){ return row(escapeHtml(coverText(mc)), 'data-uncover="'+mc.id+'"'); }).join('')+'</div>';
+    box.querySelectorAll('[data-uncover]').forEach(function(btn){
+      btn.addEventListener('click', function(){
+        removeCover(btn.getAttribute('data-uncover')).then(function(done){ if(done) afterChange(); });
+      });
+    });
     box.querySelectorAll('[data-undo]').forEach(function(btn){
       btn.addEventListener('click', function(){
         var id = btn.getAttribute('data-undo');
@@ -3011,15 +3196,45 @@ function openPeriodSwapModal(prefill){
       });
     });
   }
+  if(prefill.mode) document.getElementById('swapMode').value = prefill.mode;
   refreshOptions();
+  refreshCoverChips();
   renderList();
-  ['swapMode','swapDateA','swapDateB','swapPeriodA','swapPeriodB','swapTakeClass'].forEach(function(id){
+  ['swapMode','swapDateA','swapDateB','swapPeriodA','swapPeriodB','swapTakeClass','coverDate','coverPeriod'].forEach(function(id){
     document.getElementById(id).addEventListener('change', function(){
-      if(id==='swapDateA' || id==='swapDateB') refreshOptions(); else refreshPreview();
+      if(id==='swapDateA' || id==='swapDateB' || id==='coverDate') refreshOptions(); else refreshPreview();
+    });
+  });
+  document.getElementById('coverLabel').addEventListener('input', refreshPreview);
+  overlay.querySelectorAll('.pick-chip').forEach(function(chip){
+    chip.addEventListener('click', function(){
+      coverPick = chip.getAttribute('data-id');
+      refreshCoverChips();
+      refreshPreview();
     });
   });
 
+  function saveCover(){
+    var dateVal = document.getElementById('coverDate').value;
+    var period = parseInt(document.getElementById('coverPeriod').value, 10);
+    var target = coverTarget();
+    if(!dateVal || !period){ alert('보강 날짜와 비어 있는 교시를 골라주세요.'); return; }
+    if(dayStatus(dateVal)!=='school'){ alert('주말·휴업일·방학에는 보강을 넣을 수 없어요.'); return; }
+    if(!target){ alert('들어갈 반을 고르거나 직접 입력해주세요.'); return; }
+    if(coverBlockReason(dateVal, period)){ alert('이미 수업이 있거나 교체된 교시예요. 다른 교시를 골라주세요.'); return; }
+    ensureMonth(ymOf(dateVal)).then(function(){
+      if(slotHasRecord(dateVal, period)){ alert('이미 기록이 있는 교시예요. 기록을 먼저 취소해주세요.'); return; }
+      state.settings.makeupClasses.push({ id:uid(), cover:true, date:dateVal, period:period,
+        classId:target.classId, label:target.label, memo:document.getElementById('coverMemo').value.trim() });
+      saveSettings().then(function(){
+        document.getElementById('coverMemo').value = '';
+        afterChange();
+      });
+    });
+  }
+
   overlay.querySelector('#swapSave').addEventListener('click', function(){
+    if(isCoverMode()){ saveCover(); return; }
     var a = side('A'), b = side('B');
     if(!a.date || !b.date || !a.period || !b.period){ alert('날짜와 교시를 모두 선택해주세요.'); return; }
     if(a.date===b.date && a.period===b.period){ alert('서로 다른 교시를 골라주세요.'); return; }
@@ -3190,6 +3405,162 @@ function animateDayChange(direction){
     }
   }, {passive:true});
 })();
+
+// ---------- 시간표 탭 (주간 · 월간 · 우리반) ----------
+function goToDayFromTimetable(dateStr){
+  state.currentDate = dateStr;
+  ensureMonth(ymOf(dateStr)).then(function(){
+    switchView('today');
+    window.scrollTo(0, 0);
+  });
+}
+function ttNavHtml(title){
+  return '<div class="tt-nav"><button class="icon-btn" id="ttPrev" aria-label="이전">◀</button>'+
+    '<h2>'+title+'</h2><button class="icon-btn" id="ttNext" aria-label="다음">▶</button></div>';
+}
+function examTag(ex){ return ex.type==='event' ? '행사' : (ex.type==='performance' ? '수행' : '시험'); }
+// 휴업일·방학이면 그 이유를, 수업일이면 빈 문자열
+function dayOffLabel(ds){
+  var status = dayStatus(ds);
+  if(status==='vacation') return '방학';
+  if(status!=='holiday') return '';
+  var autoH = findAutoHoliday(ds);
+  if(autoH && isAutoHolidayActive(ds)) return autoH.name;
+  if(isSuneungDate(ds)) return '수능';
+  var neisH = findNeisEvent(ds);
+  return neisH && neisH.classified==='holiday' ? neisH.name : '휴업일';
+}
+function renderTimetable(){
+  var el = document.getElementById('view-timetable');
+  if(!el) return;
+  var tabs = [['week','주간'],['month','월간']];
+  if(homeroomSet()) tabs.push(['home','우리반']);
+  if(!tabs.some(function(t){ return t[0]===state.ttMode; })) state.ttMode = 'week';
+  el.innerHTML = '<div class="tt-tabs" role="tablist">'+tabs.map(function(t){
+      var on = state.ttMode===t[0];
+      return '<button type="button" role="tab" aria-selected="'+on+'" class="tt-tab'+(on?' on':'')+'" data-mode="'+t[0]+'">'+t[1]+'</button>';
+    }).join('')+'</div><div id="ttBody"></div>';
+  el.querySelectorAll('.tt-tab').forEach(function(btn){
+    btn.addEventListener('click', function(){ state.ttMode = btn.getAttribute('data-mode'); renderTimetable(); });
+  });
+  var body = document.getElementById('ttBody');
+  if(state.ttMode==='home'){ renderHomeroomView(body); return; }
+  if(!state.settings.classes.length){
+    body.innerHTML = emptyStateHtml('','시간표가 비어 있어요','설정에서 반과 시간표를 먼저 등록해주세요.','settings');
+    return;
+  }
+  if(state.ttMode==='month') renderTimetableMonth(body); else renderTimetableWeek(body);
+}
+function renderTimetableWeek(body){
+  if(!state.ttWeek) state.ttWeek = homeroomShownMonday(); // 주말에는 다음 주를 먼저 보여준다
+  var dates = getWeekDates(state.ttWeek);
+  var days = dates.map(function(d){
+    var off = dayOffLabel(d);
+    return { date:d, off:off, sched: off ? [] : scheduleFor(d) };
+  });
+  var n = state.settings.periodsPerDay || 7;
+  days.forEach(function(day){ day.sched.forEach(function(s){ n = Math.max(n, s.period); }); });
+
+  var html = ttNavHtml(niceDate(dates[0])+' ~ '+niceDate(dates[4]));
+  html += '<div class="tt-grid"><div class="tt-h"></div>';
+  days.forEach(function(day){
+    var over = state.settings.dayOverrides[day.date];
+    var note = day.off || (over ? over+'요일표' : '');
+    html += '<button type="button" class="tt-h tt-day'+(day.date===todayStr()?' today':'')+(day.off?' off':'')+'" data-date="'+day.date+'">'+
+      '<span>'+dayKorOf(day.date)+'</span><b>'+parseInt(day.date.slice(8,10),10)+'</b>'+
+      (note ? '<small>'+escapeHtml(note)+'</small>' : '')+'</button>';
+  });
+  for(var p=1; p<=n; p++){
+    html += '<div class="tt-p">'+p+'</div>';
+    days.forEach(function(day){
+      var s = day.sched.find(function(x){ return x.period===p; });
+      var look = s ? entryLook(s) : null;
+      var cls = 'tt-cell', style = '', inner = '';
+      if(day.off) cls += ' off';
+      if(look){
+        var exam = s.classId ? findBlockingExam(day.date, s.classId, s.period) : null;
+        var tag = exam ? examTag(exam) : (s.isMakeup ? '보강' : (findSwapForSlot(day.date, p) ? '교체' : ''));
+        if(tag==='보강' || tag==='교체') cls += ' mark';
+        if(exam) cls += ' dim';
+        cls += ' filled';
+        style = ' style="background:'+look.color+'"';
+        inner = '<span class="tt-name">'+escapeHtml(look.name)+'</span>'+(tag ? '<span class="tt-tag">'+tag+'</span>' : '');
+      }
+      html += '<button type="button" class="'+cls+'" data-date="'+day.date+'"'+style+'>'+inner+'</button>';
+    });
+  }
+  html += '</div>';
+  html += '<p class="small-note" style="text-align:center;">칸을 누르면 그날 수업 화면으로 이동해요.</p>';
+  if(state.ttWeek!==homeroomShownMonday()) html += '<button class="btn ghost small" id="ttThisWeek" style="width:100%;margin-bottom:8px;">이번 주로 돌아가기</button>';
+  html += '<button class="btn ghost small" id="ttSwapBtn" style="width:100%;">수업 교체 · 보강 넣기</button>';
+  body.innerHTML = html;
+
+  document.getElementById('ttPrev').addEventListener('click', function(){ state.ttWeek = addDays(state.ttWeek, -7); renderTimetableWeek(body); });
+  document.getElementById('ttNext').addEventListener('click', function(){ state.ttWeek = addDays(state.ttWeek, 7); renderTimetableWeek(body); });
+  var back = document.getElementById('ttThisWeek');
+  if(back) back.addEventListener('click', function(){ state.ttWeek = null; renderTimetableWeek(body); });
+  document.getElementById('ttSwapBtn').addEventListener('click', function(){
+    var today = todayStr();
+    openPeriodSwapModal({ date: dates.indexOf(today)!==-1 ? today : dates[0] });
+  });
+  body.querySelectorAll('[data-date]').forEach(function(cell){
+    cell.addEventListener('click', function(){ goToDayFromTimetable(cell.getAttribute('data-date')); });
+  });
+}
+function renderTimetableMonth(body){
+  if(!state.ttMonth) state.ttMonth = ymOf(todayStr());
+  var ym = state.ttMonth;
+  var y = parseInt(ym.slice(0,4),10), m = parseInt(ym.slice(5,7),10);
+  var startDow = new Date(y, m-1, 1).getDay();
+  var daysInMonth = new Date(y, m, 0).getDate();
+  if(!state.ttSelected || ymOf(state.ttSelected)!==ym) state.ttSelected = ymOf(todayStr())===ym ? todayStr() : ym+'-01';
+
+  function marks(ds){
+    var list = [];
+    if((state.settings.makeupClasses||[]).some(function(mc){ return mc.date===ds; })) list.push('보강');
+    if((state.settings.periodSwaps||[]).some(function(sw){ return sw.a.date===ds || sw.b.date===ds; })) list.push('교체');
+    return list;
+  }
+  var html = ttNavHtml(y+'년 '+m+'월')+'<div class="cal-grid">';
+  DOW_KOR.forEach(function(w){ html += '<div class="cal-dow">'+w+'</div>'; });
+  for(var i=0; i<startDow; i++) html += '<div class="cal-cell empty"></div>';
+  for(var day=1; day<=daysInMonth; day++){
+    var ds = ym+'-'+pad2(day);
+    var weekday = DAYS.indexOf(dayKorOf(ds))!==-1;
+    var off = weekday ? dayOffLabel(ds) : '';
+    var exam = state.settings.exams.find(function(e){ return ds>=e.startDate && ds<=e.endDate; });
+    var neis = findNeisEvent(ds);
+    var main = off || (exam ? exam.name : (neis ? neis.name : ''));
+    var cls = 'cal-cell'+(ds===todayStr()?' today':'')+(off?' holiday':'')+(ds===state.ttSelected?' selected':'');
+    html += '<div class="'+cls+'" data-day="'+ds+'"><span class="num">'+day+'</span>'+
+      (main ? '<div class="event-label">'+escapeHtml(main)+'</div>' : '')+
+      marks(ds).map(function(t){ return '<div class="tt-mark">'+t+'</div>'; }).join('')+'</div>';
+  }
+  html += '</div>';
+
+  var sel = state.ttSelected;
+  html += '<div class="tt-selected"><h3>'+niceDate(sel)+' ('+dayKorOf(sel)+')</h3>';
+  getEventsForDate(sel).forEach(function(ev){ html += '<div class="tt-line">· '+escapeHtml(ev)+'</div>'; });
+  var sched = dayStatus(sel)==='school' ? scheduleFor(sel) : [];
+  sched.forEach(function(s){
+    var look = entryLook(s);
+    if(!look) return;
+    var tag = s.isMakeup ? '보강' : (findSwapForSlot(sel, s.period) ? '교체' : '');
+    html += '<div class="tt-line"><span class="tt-line-p">'+s.period+'교시</span>'+
+      '<span class="class-chip" style="background:'+look.color+'">'+escapeHtml(look.name)+'</span>'+
+      (tag ? '<span class="tt-tag">'+tag+'</span>' : '')+'</div>';
+  });
+  if(!sched.length) html += '<p class="small-note" style="margin:4px 0;">이 날은 수업이 없어요.</p>';
+  html += '<button class="btn small" id="ttGoDay" style="width:100%;margin-top:10px;">이 날로 이동</button></div>';
+  body.innerHTML = html;
+
+  document.getElementById('ttPrev').addEventListener('click', function(){ state.ttMonth = shiftYm(ym, -1); renderTimetableMonth(body); });
+  document.getElementById('ttNext').addEventListener('click', function(){ state.ttMonth = shiftYm(ym, 1); renderTimetableMonth(body); });
+  body.querySelectorAll('[data-day]').forEach(function(cell){
+    cell.addEventListener('click', function(){ state.ttSelected = cell.getAttribute('data-day'); renderTimetableMonth(body); });
+  });
+  document.getElementById('ttGoDay').addEventListener('click', function(){ goToDayFromTimetable(state.ttSelected); });
+}
 
 // ---------- render: CALENDAR ----------
 function renderCalendar(){
@@ -3588,7 +3959,8 @@ function checkFridayWrapupMilestone(dateStr){
   if(dayKorOf(dateStr) !== '금') return; // 금요일이 아니면 대상 아님
   if(state.settings.lastFridayCelebration === dateStr) return; // 이 금요일은 이미 축하했음
 
-  var schedule = scheduleFor(dateStr); // 요일 교체·보강까지 반영된, 그날 편성된 교시 목록
+  // 요일 교체·보강까지 반영된, 그날 편성된 교시 목록 (기록할 수 없는 '다른 반 보강'은 뺀다)
+  var schedule = scheduleFor(dateStr).filter(function(s){ return !isOutsideCover(s); });
   if(!schedule.length) return; // 편성된 수업이 없는 금요일(방학 등)은 대상 아님
 
   var records = getRecords(dateStr);
@@ -3849,6 +4221,14 @@ function renderSettingsDisplay(body){
     '<div class="theme-seg">'+
       themeOpts.map(function(t){ return '<span class="theme-opt'+(curTheme===t[0]?' active':'')+'" data-mode="'+t[0]+'">'+t[1]+'</span>'; }).join('')+
     '</div></div>';
+  var startView = state.settings.startView==='timetable' ? 'timetable' : 'today';
+  html += '<div class="fontsize-control" style="margin-top:8px;">'+
+    '<span class="fs-label">앱을 켜면 먼저 보일 화면</span>'+
+    '<div class="theme-seg">'+
+      [['today','오늘'],['timetable','시간표']].map(function(t){
+        return '<span class="theme-opt start-opt'+(startView===t[0]?' active':'')+'" data-view-name="'+t[0]+'">'+t[1]+'</span>';
+      }).join('')+
+    '</div></div>';
   var ns = notifSettings();
   var notifRows = [
     ['beforeClass','수업 10분 전','수업 시작 10분 전에 알려드려요'],
@@ -3893,7 +4273,13 @@ function renderSettingsDisplay(body){
   }
   document.getElementById('fsMinus').addEventListener('click', function(){ changeScale(-1); });
   document.getElementById('fsPlus').addEventListener('click', function(){ changeScale(1); });
-  body.querySelectorAll('.theme-opt').forEach(function(opt){
+  body.querySelectorAll('.start-opt').forEach(function(opt){
+    opt.addEventListener('click', function(){
+      state.settings.startView = opt.getAttribute('data-view-name');
+      saveSettings().then(function(){ renderSettingsDisplay(body); flashSaved(); });
+    });
+  });
+  body.querySelectorAll('.theme-opt[data-mode]').forEach(function(opt){
     opt.addEventListener('click', function(){
       state.settings.themeMode = opt.getAttribute('data-mode');
       applyTheme();
@@ -4709,7 +5095,7 @@ function applyGamsiganEntries(entries, included, nameMap){
       animateOnboardingStep(6);
       return;
     }
-    if(state.currentView==='today') renderToday();
+    refreshCurrentView();
     alert('시간표를 불러왔어요. 반 이름·색상은 "반 목록"에서 다시 확인해보세요.');
   });
 }
@@ -5730,6 +6116,7 @@ function switchView(name){
     b.classList.toggle('active', b.getAttribute('data-view')===name);
   });
   if(name==='today') renderToday();
+  else if(name==='timetable'){ state.ttWeek = null; state.ttMonth = null; state.ttSelected = null; renderTimetable(); }
   else if(name==='calendar') renderCalendar();
   else if(name==='classes') renderClasses();
   else if(name==='exam') renderExam();
@@ -6397,6 +6784,12 @@ function buildNotifPlan(now){
     var d = addDays(today, i);
     if(dayStatus(d)!=='school') continue;
     scheduleFor(d).forEach(function(s){
+      if(isOutsideCover(s)){
+        if(ns.beforeClass) classItems.push({ key:'before:'+d+':'+s.period, kind:'beforeClass',
+          at:dateTimeMs(d, computePeriodTime(s.period-1).start) - 10*60000, date:d, period:s.period,
+          title:'10분 뒤 '+s.period+'교시 · '+s.label+' 보강', body:s.memo || '보강 수업이 있어요' });
+        return;
+      }
       var cls = getClass(s.classId);
       if(!cls || findBlockingExam(d, s.classId, s.period)) return;
       var pt = computePeriodTime(s.period-1);
@@ -6505,6 +6898,13 @@ function buildWidgetData(){
     days[d] = { label: niceDate(d)+' '+dayKorOf(d)+'요일', short: (parseDate(d).getMonth()+1)+'/'+parseDate(d).getDate()+' ('+dayKorOf(d)+')', status: st };
     if(st!=='school') continue;
     scheduleFor(d).forEach(function(s){
+      if(isOutsideCover(s)){
+        var ct = computePeriodTime(s.period-1);
+        periods.push({ date:d, period:s.period, start:dateTimeMs(d, ct.start), end:dateTimeMs(d, ct.end),
+          startText:ct.start, endText:ct.end, className:s.label+' 보강', color:OUTSIDE_COVER_COLOR,
+          lastProgress:'', nextProgress:'', coverNote:s.memo || '다른 선생님 대신 들어가는 수업', done:false });
+        return;
+      }
       var cls = getClass(s.classId);
       if(!cls || findBlockingExam(d, s.classId, s.period)) return;
       var pt = computePeriodTime(s.period-1);
@@ -6590,8 +6990,8 @@ function buildWidgetWeek(){
     dates.forEach(function(d){
       var column = new Array(n).fill(null);
       scheduleFor(d).forEach(function(s){
-        var c = getClass(s.classId);
-        if(c && s.period>=1 && s.period<=n) column[s.period-1] = { name:c.name, color:c.color };
+        var c = entryLook(s);
+        if(c && s.period>=1 && s.period<=n) column[s.period-1] = c;
       });
       weekGrid[dayKorOf(d)] = column;
     });
@@ -6734,6 +7134,7 @@ function initNotifications(){
       refreshNotifPermission().then(function(){
         scheduleNotifSync();
         if(state.currentView==='settings' && state.settingsTab==='display') renderSettings();
+        if(state.currentView==='timetable') renderTimetable(); // 날짜가 바뀐 뒤 돌아와도 '오늘' 표시가 맞게
       });
     });
     // 앱을 켜둔 채로 알림 시각이 지나도 종 배지가 바로 바뀌도록 1분마다 확인한다.
@@ -6959,6 +7360,7 @@ function init(){
   }).then(function(){
     renderAll();
     renderOnboarding();
+    if(state.settings.onboardingDone && state.settings.startView==='timetable') switchView('timetable');
     maybeShowWeeklyReport();
     cleanupExpiredTransfers();
     initNotifications();
