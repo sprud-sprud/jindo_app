@@ -824,6 +824,25 @@
     font-size:0.625rem;font-weight:700;line-height:16px;text-align:center;
   }
   /* 우리반 시간표 (설정 > 우리학교) */
+  .gc-row{margin-top:12px;}
+  .gc-title{font-size:0.8125rem;font-weight:700;margin-bottom:6px;}
+  .gc-sw{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px;}
+  .gc-dot{width:28px;height:28px;border-radius:50%;border:2px solid transparent;cursor:pointer;padding:0;}
+  .gc-dot.on{outline:2px solid var(--ink);outline-offset:2px;}
+  .gc-tone{display:flex;gap:6px;}
+  .gc-t{font-family:inherit;font-size:0.75rem;color:var(--ink-soft);background:var(--card);border:1px solid var(--line);border-radius:999px;padding:6px 12px;cursor:pointer;}
+  .gc-t.on{background:var(--coral-bg);border-color:var(--coral-deep);color:var(--coral-deep);font-weight:700;}
+  .survey-card{background:var(--coral-bg);border:1px solid var(--coral);border-radius:14px;padding:12px 14px;margin:0 0 12px;}
+  .sv-title{font-size:0.9375rem;font-weight:800;color:var(--coral-deep);}
+  .sv-sub{font-size:0.8125rem;color:var(--ink-soft);margin:2px 0 10px;}
+  .sv-actions{display:flex;align-items:center;gap:12px;}
+  .sv-close{background:none;border:none;font-family:inherit;font-size:0.8125rem;color:var(--ink-soft);text-decoration:underline;cursor:pointer;padding:6px 4px;}
+  .news-box{max-height:85vh;}
+  .news-item{display:flex;gap:10px;margin-bottom:12px;}
+  .news-ico{font-size:1.25rem;line-height:1.3;}
+  .news-t{font-size:0.875rem;font-weight:700;}
+  .news-d{font-size:0.8125rem;color:var(--ink-soft);line-height:1.45;}
+  .news-survey{background:var(--coral-bg);border-radius:12px;padding:10px 12px;margin:4px 0 8px;}
   /* 시간표 탭: 제목 없이 화면 너비를 똑같이 나눈 밑줄 탭. 선택한 탭은 진한 글자 + 주황 밑줄 */
   .tt-tabs{display:flex;margin:6px 0 14px;border-bottom:1px solid var(--line);}
   .tt-tab{flex:1;background:none;border:none;cursor:pointer;font-family:inherit;font-size:1.0625rem;font-weight:700;
@@ -1273,6 +1292,59 @@ function lighten(hex, amt){
   r = Math.min(255, Math.round(r + (255-r)*amt)); g = Math.min(255, Math.round(g + (255-g)*amt)); b = Math.min(255, Math.round(b + (255-b)*amt));
   return 'rgb('+r+','+g+','+b+')';
 }
+// ---------- 반 색깔 ----------
+// 기본(자동)은 '반 이름 순서'대로 팔레트 색을 돌려 쓴다. '학년별'을 고르면 학년마다 색 하나와 연하게/보통/진하게를 정한다.
+// 색은 위젯(#rrggbb)과 '색+22' 같은 투명도 표기에도 쓰이므로 항상 #rrggbb 문자열로 만든다.
+var GRADE_PALETTE = ['#E8A79C','#EDAD82','#93C9A8','#7FC4B8','#8FB4D9','#A7A6D9','#C6A0CC','#D99AB0'];
+var GRADE_TONES = [['light','연하게'],['mid','보통'],['dark','진하게']];
+function hexMix(hex, target, amt){
+  hex = hex.replace('#','');
+  var out = '#';
+  for(var i=0; i<3; i++){
+    var v = parseInt(hex.substring(i*2, i*2+2), 16);
+    v = Math.max(0, Math.min(255, Math.round(v + (target - v)*amt)));
+    out += (v<16?'0':'')+v.toString(16);
+  }
+  return out;
+}
+function toneHex(hex, tone){
+  if(tone==='light') return hexMix(hex, 255, 0.5);
+  if(tone==='dark') return hexMix(hex, 0, 0.22);
+  return hex;
+}
+// 학년 칸에 숫자가 있으면 그것을, 없으면 반 이름이 '2-3'·'고2 미적분'처럼 숫자로 시작할 때 그 숫자를 학년으로 본다.
+function classGradeOf(c){
+  var m = String(c.grade||'').match(/\d+/);
+  if(!m) m = String(c.name||'').trim().match(/^(?:고|중|초)?\s*(\d+)/);
+  return m ? String(parseInt(m[0], 10)) : '';
+}
+function gradeList(){
+  var seen = {}, list = [];
+  (state.settings.classes||[]).forEach(function(c){
+    var g = classGradeOf(c);
+    if(g && !seen[g]){ seen[g] = true; list.push(g); }
+  });
+  return list.sort(function(a,b){ return parseInt(a,10)-parseInt(b,10); });
+}
+function getGradePick(g){
+  var saved = state.settings.gradeColors && state.settings.gradeColors[g];
+  if(saved) return { c: saved.c % GRADE_PALETTE.length, t: saved.t || 'mid' };
+  var i = gradeList().indexOf(g);
+  return { c: (i<0?0:i) % GRADE_PALETTE.length, t: 'mid' };
+}
+function applyClassColors(){
+  var s = state.settings;
+  s.classes.slice().sort(function(a,b){ return naturalClassCompare(a.name,b.name); })
+    .forEach(function(c, i){ c.color = CLASS_COLORS[i % CLASS_COLORS.length]; });
+  if(s.colorMode==='grade'){
+    s.classes.forEach(function(c){
+      var g = classGradeOf(c);
+      if(!g) return; // 학년을 알 수 없는 반은 자동 색을 그대로 쓴다
+      var pick = getGradePick(g);
+      c.color = toneHex(GRADE_PALETTE[pick.c], pick.t);
+    });
+  }
+}
 function escapeHtml(s){
   return String(s==null?'':s).replace(/[&<>"']/g, function(c){
     return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];
@@ -1282,7 +1354,7 @@ function escapeHtml(s){
 function defaultSettings(){
   var schedule = {};
   DAYS.forEach(function(d){ schedule[d] = new Array(7).fill(null); });
-  return { classes: [], periodsPerDay: 7, schedule: schedule, exams: [], holidays: [], semesters: [], autoHolidaysEnabled: true, holidayExceptions: [], autoSuneungEnabled: true, customDdays: [], neisOfcdc:'', neisSchul:'', neisSchoolName:'', neisHolidays: [], fontScale: 1, schoolLevel:'high', classDuration:50, breakDuration:10, firstPeriodStart:'09:00', lunchAfterPeriod:4, lunchDuration:50, cleaningAfterPeriod:0, cleaningDuration:20, onboardingDone:false, themeMode:'system', dayOverrides:{}, makeupClasses:[], periodSwaps:[], isNewFeatureTutorialSeen:false };
+  return { classes: [], periodsPerDay: 7, schedule: schedule, exams: [], holidays: [], semesters: [], autoHolidaysEnabled: true, holidayExceptions: [], autoSuneungEnabled: true, customDdays: [], neisOfcdc:'', neisSchul:'', neisSchoolName:'', neisHolidays: [], fontScale: 1, schoolLevel:'high', classDuration:50, breakDuration:10, firstPeriodStart:'09:00', lunchAfterPeriod:4, lunchDuration:50, cleaningAfterPeriod:0, cleaningDuration:20, onboardingDone:false, themeMode:'system', dayOverrides:{}, makeupClasses:[], periodSwaps:[], isNewFeatureTutorialSeen:false, newsSeen:'1.7.1' };
 }
 var SCHOOL_LEVEL_DURATION = { elementary:40, middle:45, high:50 };
 function computePeriodTime(periodIndex){
@@ -1878,6 +1950,7 @@ function applyPlanImportRows(rows){
       classId = uid();
       var color = CLASS_COLORS[state.settings.classes.length % CLASS_COLORS.length];
       state.settings.classes.push({ id:classId, name:subject, color:color, grade:'' });
+      applyClassColors();
       state.plans[classId] = [];
       nameToId[subject] = classId;
       newClassNames.push(subject);
@@ -2356,6 +2429,7 @@ function renderToday(){
     '</div></div>';
   html += buildWeekStripHtml(d);
   html += '</div>';
+  html += surveyCardHtml();
 
   // 온보딩을 건너뛴 사용자도 무엇부터 할지 알 수 있게, 설정이 덜 끝났으면 시작하기 카드를 먼저 보여준다.
   var setup = setupProgress();
@@ -2429,6 +2503,7 @@ function renderToday(){
   if(bellBtn) bellBtn.addEventListener('click', openNotifSheet);
   if(showMeal) fillMealCard(d);
   bindSetupButtons(el);
+  bindSurveyCard(el);
   bindExtrasEvents(el, d, function(){ renderToday(); });
 
   el.querySelectorAll('.card-folded').forEach(function(fc){
@@ -5084,8 +5159,7 @@ function applyGamsiganEntries(entries, included, nameMap){
   });
   state.settings.periodsPerDay = Math.min(10, maxPeriod);
   // 방금 새로 만든 반들도 바로 학년/반 이름 순서에 맞는 예쁜 색으로 다시 입힌다 (다음 접속까지 기다릴 필요 없이)
-  state.settings.classes.slice().sort(function(a,b){ return naturalClassCompare(a.name,b.name); })
-    .forEach(function(c, i){ c.color = CLASS_COLORS[i % CLASS_COLORS.length]; });
+  applyClassColors();
   Promise.all([saveSettings(), savePlans()]).then(function(){
     var b = document.getElementById('settingsBody');
     if(b) renderSettingsTimetable(b);
@@ -5235,7 +5309,17 @@ function bindDataEvents(body){
     importViaCode(this, code, document.getElementById('importCodeResult'));
   });
   document.getElementById('resetAllBtn').addEventListener('click', function(){
-    if(!confirm('정말 모든 데이터를 초기화할까요? 되돌릴 수 없어요.')) return;
+    if(!confirm('정말 모든 데이터를 초기화할까요? 수업 기록과 메모도 함께 지워지고, 되돌릴 수 없어요.')) return;
+    // 설정·진도 계획뿐 아니라 이 기기에 저장된 수업 기록(메모·발표자 포함)과 불러온 시간표·급식 정보까지 모두 지운다.
+    try{
+      var all = [];
+      for(var i=0; i<localStorage.length; i++){
+        var k = localStorage.key(i);
+        if(k && k.indexOf(STORE_PREFIX) === 0) all.push(k);
+      }
+      all.forEach(function(k){ localStorage.removeItem(k); });
+    }catch(e){ console.error('초기화 중 일부 삭제 실패', e); }
+    homeroomMem = {};
     state.settings = defaultSettings();
     state.plans = {};
     state.monthCache = {};
@@ -5245,8 +5329,42 @@ function bindDataEvents(body){
   });
 }
 
+// 반 색깔 설정: '자동'(기본, 지금까지의 방식) 또는 '학년별'
+function buildClassColorHtml(){
+  var s = state.settings;
+  if(!s.classes.length) return '';
+  var mode = s.colorMode==='grade' ? 'grade' : 'auto';
+  var html = '<div class="settings-section"><h3>반 색깔</h3>'+
+    '<div class="theme-seg">'+
+      [['auto','자동 (지금처럼)'],['grade','학년별']].map(function(o){
+        return '<span class="theme-opt cm-opt'+(mode===o[0]?' active':'')+'" data-cm="'+o[0]+'">'+o[1]+'</span>';
+      }).join('')+
+    '</div>';
+  if(mode==='auto'){
+    html += '<p class="small-note" style="margin:8px 0 0;">반 이름 순서대로 색이 자동으로 정해져요.</p>';
+  } else {
+    var grades = gradeList();
+    if(!grades.length){
+      html += '<p class="small-note" style="margin:8px 0 0;">학년을 알 수 있는 반이 없어요. 반 이름을 "2-3"처럼 쓰거나 아래 학년 칸에 적어 주세요.</p>';
+    } else {
+      grades.forEach(function(g){
+        var pick = getGradePick(g);
+        html += '<div class="gc-row"><div class="gc-title">'+escapeHtml(g)+'학년</div>'+
+          '<div class="gc-sw">'+GRADE_PALETTE.map(function(col, i){
+            return '<button type="button" class="gc-dot'+(pick.c===i?' on':'')+'" data-g="'+escapeHtml(g)+'" data-c="'+i+'" style="background:'+col+'" aria-label="'+g+'학년 색 '+(i+1)+'"></button>';
+          }).join('')+'</div>'+
+          '<div class="gc-tone">'+GRADE_TONES.map(function(t){
+            return '<button type="button" class="gc-t'+(pick.t===t[0]?' on':'')+'" data-g="'+escapeHtml(g)+'" data-t="'+t[0]+'">'+t[1]+'</button>';
+          }).join('')+'</div></div>';
+      });
+      html += '<p class="small-note" style="margin:6px 0 0;">학년을 알 수 없는 반은 자동 색을 써요. 바꾼 색은 홈 화면 위젯에도 적용돼요.</p>';
+    }
+  }
+  return html + '</div>';
+}
+
 function buildClassesHtml(){
-  var html = '<div class="settings-section"><h3>반 목록</h3>';
+  var html = buildClassColorHtml() + '<div class="settings-section"><h3>반 목록</h3>';
   html += '<p class="small-note">가르치는 반을 등록하면 색이 자동으로 배정돼요. 학년을 적어두면 시험 적용 대상을 학년별로 나눌 수 있어요.</p>';
   state.settings.classes.forEach(function(c){
     html += '<div class="class-list-item"><span class="swatch" style="background:'+c.color+'"></span>'+
@@ -5262,6 +5380,29 @@ function buildClassesHtml(){
 }
 
 function bindClassesEvents(body){
+  function recolor(){
+    applyClassColors();
+    saveSettings().then(function(){ renderSettingsTimetable(body); flashSaved(); });
+  }
+  body.querySelectorAll('.cm-opt').forEach(function(opt){
+    opt.addEventListener('click', function(){
+      state.settings.colorMode = opt.getAttribute('data-cm')==='grade' ? 'grade' : 'auto';
+      recolor();
+    });
+  });
+  function setGradePick(g, patch){
+    var s = state.settings;
+    if(!s.gradeColors) s.gradeColors = {};
+    var cur = getGradePick(g);
+    s.gradeColors[g] = { c: patch.c!=null ? patch.c : cur.c, t: patch.t || cur.t };
+    recolor();
+  }
+  body.querySelectorAll('.gc-dot').forEach(function(dot){
+    dot.addEventListener('click', function(){ setGradePick(dot.getAttribute('data-g'), { c: parseInt(dot.getAttribute('data-c'),10) }); });
+  });
+  body.querySelectorAll('.gc-t').forEach(function(btn){
+    btn.addEventListener('click', function(){ setGradePick(btn.getAttribute('data-g'), { t: btn.getAttribute('data-t') }); });
+  });
   body.querySelectorAll('.cls-name').forEach(function(inp){
     inp.addEventListener('change', function(){
       var c = getClass(inp.getAttribute('data-id'));
@@ -5271,7 +5412,7 @@ function bindClassesEvents(body){
   body.querySelectorAll('.cls-grade').forEach(function(inp){
     inp.addEventListener('change', function(){
       var c = getClass(inp.getAttribute('data-id'));
-      if(c){ c.grade = inp.value.trim(); saveSettings().then(function(){ flashSaved(); }); }
+      if(c){ c.grade = inp.value.trim(); recolor(); }
     });
   });
   body.querySelectorAll('.del').forEach(function(x){
@@ -5295,6 +5436,7 @@ function bindClassesEvents(body){
     var color = CLASS_COLORS[state.settings.classes.length % CLASS_COLORS.length];
     var id = uid();
     state.settings.classes.push({ id:id, name:name, color:color, grade: gradeInput.value.trim() });
+    applyClassColors();
     state.plans[id] = [];
     input.value=''; gradeInput.value='';
     Promise.all([saveSettings(), savePlans()]).then(function(){ renderSettingsTimetable(body); flashSaved(); });
@@ -6130,6 +6272,73 @@ function switchView(name){
 }
 window.__gotoView = switchView;
 
+// ---------- 새 학기 투표 안내 카드 · 업데이트 후 새 기능 안내 ----------
+// 둘 다 앱에 들어 있는 고정 문구다. 서버에서 내용을 불러오지 않고, 카드는 닫거나 정해 둔 날짜가 지나면 사라진다.
+var SURVEY_URL = 'https://gentle-gull-efb.notion.site/42913229fab080ed8900df8e8799054e';
+var SURVEY_END = '2026-12-18'; // 이 날짜까지만 투표 카드·안내를 보여주고, 다음 날부터는 저절로 사라진다
+var surveyHiddenNow = false;   // '닫기'를 누르면 앱을 다시 켤 때까지만 숨긴다
+var APP_NEWS_VERSION = '1.7.1';
+function openSurvey(){
+  if(isOffline()){ alert(OFFLINE_MSG); return; }
+  window.open(SURVEY_URL, '_blank');
+}
+function surveyCardHtml(){
+  if(!state.settings.onboardingDone || state.settings.surveyCardClosed || surveyHiddenNow || todayStr() > SURVEY_END) return '';
+  return '<div class="survey-card" id="surveyCard">'+
+    '<div class="sv-title">🗳️ 새 학기 투표</div>'+
+    '<div class="sv-sub">선생님들의 의견을 듣고 있습니다. (12월 18일까지)</div>'+
+    '<div class="sv-actions"><button type="button" class="btn small" id="surveyGo">투표하러 가기</button>'+
+    '<button type="button" class="sv-close" id="surveyClose">닫기</button>'+
+    '<button type="button" class="sv-close" id="surveyNever">다시 안 보기</button></div></div>';
+}
+function bindSurveyCard(el){
+  var go = el.querySelector('#surveyGo'), close = el.querySelector('#surveyClose'), never = el.querySelector('#surveyNever');
+  function removeCard(){ var card = el.querySelector('#surveyCard'); if(card) card.remove(); }
+  function hideForever(){
+    state.settings.surveyCardClosed = true;
+    saveSettings();
+    removeCard();
+  }
+  // 투표하러 가도 카드는 그대로 둔다. 투표를 마쳤으면 '다시 안 보기'로 끄도록 한다.
+  if(go) go.addEventListener('click', function(){ openSurvey(); });
+  if(close) close.addEventListener('click', function(){ surveyHiddenNow = true; removeCard(); });
+  if(never) never.addEventListener('click', hideForever);
+}
+function maybeShowNewsModal(){
+  var s = state.settings;
+  if(!s.onboardingDone || s.newsSeen===APP_NEWS_VERSION) return;
+  // 다른 팝업(온보딩·코치마크·주간 리포트 등)이 떠 있으면 건드리지 않고 다음 실행 때로 미룬다.
+  if(document.querySelector('.modal-overlay, #onboardingOverlay, #coachmarkOverlay')) return;
+  var isIos = !!(window.Capacitor && typeof window.Capacitor.getPlatform==='function' && window.Capacitor.getPlatform()==='ios');
+  var items = [
+    ['🗓️','시간표 탭','이번 주 시간표를 표 한 장으로, 월간·우리반으로도 볼 수 있어요.'],
+    ['🙋','보강 넣기','다른 선생님 대신 들어가는 수업도 시간표에 넣을 수 있어요.'],
+    ['🎨','학년별 반 색깔','설정 ➔ 시간표 관리 ➔ 반 목록에서 학년마다 색과 진하기를 고를 수 있어요. (고르지 않으면 지금처럼 자동이에요.)']
+  ];
+  if(isIos) items.push(['🔒','잠금화면 위젯','잠금화면을 길게 눌러 진도수첩 위젯(다음 수업 · 오늘 시간표 · 급식 · 학사일정)을 올려 보세요. 잠금화면 위젯은 글씨 색을 iOS가 정해서, 시계 색을 바꾸면 같이 바뀌어요.']);
+  var voteOpen = todayStr() <= SURVEY_END && !s.surveyCardClosed;
+  var overlay = document.createElement('div');
+  overlay.className = 'modal-overlay';
+  overlay.innerHTML = '<div class="modal-box news-box">'+
+    '<h3>새로운 기능 안내</h3>'+
+    items.map(function(it){
+      return '<div class="news-item"><div class="news-ico">'+it[0]+'</div><div><div class="news-t">'+it[1]+'</div><div class="news-d">'+it[2]+'</div></div></div>';
+    }).join('')+
+    (voteOpen ? '<div class="news-survey"><div class="news-t">🗳️ 새 학기 투표</div><div class="news-d">새 학년을 앞두고 선생님들의 의견을 듣고 있습니다. 12월 18일까지이며, 개인정보는 받지 않습니다.</div></div>' : '')+
+    '<div class="modal-actions"><button class="btn ghost small" id="newsOk">확인</button>'+(voteOpen ? '<button class="btn small" id="newsVote">투표하러 가기</button>' : '')+'</div>'+
+  '</div>';
+  document.body.appendChild(overlay);
+  function done(){
+    s.newsSeen = APP_NEWS_VERSION;
+    saveSettings();
+    overlay.remove();
+  }
+  overlay.querySelector('#newsOk').addEventListener('click', done);
+  var voteBtn = overlay.querySelector('#newsVote');
+  if(voteBtn) voteBtn.addEventListener('click', function(){ openSurvey(); s.surveyCardClosed = true; done(); if(state.currentView==='today') renderToday(); });
+  overlay.addEventListener('click', function(e){ if(e.target===overlay) done(); });
+}
+
 // ---------- 신규 기능 스포트라이트 코치마크 ----------
 // 업데이트 후 전체 유저에게 딱 한 번, 오늘 탭의 달력 아이콘 → 반별현황 탭의 리포트 아이콘 순서로 안내한다.
 var COACHMARK_STEPS = {
@@ -6575,6 +6784,7 @@ function bindOnboardingEvents(ov){
     var color = CLASS_COLORS[state.settings.classes.length % CLASS_COLORS.length];
     var id = uid();
     state.settings.classes.push({ id:id, name:name, color:color, grade: gradeInput.value.trim() });
+    applyClassColors();
     state.plans[id] = [];
     nameInput.value=''; gradeInput.value='';
     Promise.all([saveSettings(), savePlans()]).then(function(){ renderOnboarding(true); });
@@ -6891,10 +7101,12 @@ function nextProgressShort(classId, dateStr){
 }
 function buildWidgetData(){
   var today = todayStr();
-  var periods = [], days = {}, meals = {};
+  var periods = [], days = {}, meals = {}, events = {};
   for(var i=0; i<14; i++){
     var d = addDays(today, i);
     var st = dayStatus(d);
+    var evs = getEventsForDate(d);
+    if(evs.length) events[d] = evs.slice(0, 4);
     days[d] = { label: niceDate(d)+' '+dayKorOf(d)+'요일', short: (parseDate(d).getMonth()+1)+'/'+parseDate(d).getDate()+' ('+dayKorOf(d)+')', status: st };
     if(st!=='school') continue;
     scheduleFor(d).forEach(function(s){
@@ -6922,7 +7134,7 @@ function buildWidgetData(){
       if(lunch) meals[md] = { dishes: lunch.dishes.map(function(x){ return x.name; }), cal: lunch.cal||'' };
     }
   }
-  return { updatedAt:Date.now(), today:today, periods:periods, days:days, mealEnabled:mealEnabled, meals:meals, week:buildWidgetWeek(),
+  return { updatedAt:Date.now(), today:today, periods:periods, days:days, mealEnabled:mealEnabled, meals:meals, events:events, week:buildWidgetWeek(),
     homeroomLabel: homeroomSet() ? homeroomLabel() : '', homeroom: buildWidgetHomeroom(),
     progressMode: state.settings.widgetProgress==='next' ? 'next' : 'last' };
 }
@@ -7333,8 +7545,7 @@ function init(){
     if(state.settings.isNewFeatureTutorialSeen===undefined) state.settings.isNewFeatureTutorialSeen = false;
     // 반 색상은 등록 순서가 아니라 '학년/반 이름' 순서 기준으로 배정한다.
     // (컴시간 불러오기처럼 여러 반이 한 번에 만들어질 때도 화면에 보이는 순서 그대로 색이 예쁘게 이어지도록)
-    state.settings.classes.slice().sort(function(a,b){ return naturalClassCompare(a.name,b.name); })
-      .forEach(function(c, i){ c.color = CLASS_COLORS[i % CLASS_COLORS.length]; });
+    applyClassColors();
     applyFontScale();
     applyTheme();
     state.settings.exams = state.settings.exams.map(function(e){
@@ -7362,6 +7573,7 @@ function init(){
     renderOnboarding();
     if(state.settings.onboardingDone && state.settings.startView==='timetable') switchView('timetable');
     maybeShowWeeklyReport();
+    setTimeout(maybeShowNewsModal, 900);
     cleanupExpiredTransfers();
     initNotifications();
     scheduleWidgetSync();
